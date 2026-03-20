@@ -1,0 +1,305 @@
+{
+  "name": "Payment Failed Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "payment-failed",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Stripe Webhook (via Platform)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "payment-failed"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true
+          },
+          "conditions": [
+            {
+              "id": "valid-event",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "payment_failed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "check-event-type",
+      "name": "Is Payment Failed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.body.ownerEmail }}"
+            },
+            {
+              "name": "template",
+              "value": "payment-failed"
+            },
+            {
+              "name": "data",
+              "value": "={{ JSON.stringify({ businessName: $json.body.businessName, amount: $json.body.amount, failedAt: $json.body.failedAt, updatePaymentUrl: $env.NEXT_PUBLIC_DASHBOARD_URL + '/billing' }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notify-tenant",
+      "name": "Email Tenant Owner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/slack/alert",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "#billing-alerts"
+            },
+            {
+              "name": "message",
+              "value": "={{ ':warning: Payment failed for *' + $json.body.businessName + '* (' + $json.body.ownerEmail + ') — Amount: ' + $json.body.amount }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "slack-alert",
+      "name": "Slack Alert to Team",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 360]
+    },
+    {
+      "parameters": {
+        "wait": 86400
+      },
+      "id": "wait-24h",
+      "name": "Wait 24 Hours",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/tenants/payment-status",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tenantId",
+              "value": "={{ $json.body.tenantId }}"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "check-payment-resolved",
+      "name": "Check if Payment Resolved",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {},
+          "conditions": [
+            {
+              "id": "still-failed",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "past_due",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "still-past-due",
+      "name": "Still Past Due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('Stripe Webhook (via Platform)').item.json.body.ownerEmail }}"
+            },
+            {
+              "name": "template",
+              "value": "payment-failed-followup"
+            },
+            {
+              "name": "data",
+              "value": "={{ JSON.stringify({ businessName: $('Stripe Webhook (via Platform)').item.json.body.businessName, updatePaymentUrl: $env.NEXT_PUBLIC_DASHBOARD_URL + '/billing' }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "followup-email",
+      "name": "Send Follow-up Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1560, 140]
+    }
+  ],
+  "connections": {
+    "Stripe Webhook (via Platform)": {
+      "main": [
+        [
+          {
+            "node": "Is Payment Failed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Payment Failed?": {
+      "main": [
+        [
+          {
+            "node": "Email Tenant Owner",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack Alert to Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Tenant Owner": {
+      "main": [
+        [
+          {
+            "node": "Wait 24 Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Check if Payment Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Payment Resolved": {
+      "main": [
+        [
+          {
+            "node": "Still Past Due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Past Due?": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "illuminate-saas"
+  },
+  "tags": ["billing", "payment", "email", "slack"]
+}

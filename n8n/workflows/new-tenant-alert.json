@@ -1,0 +1,140 @@
+{
+  "name": "New Tenant Alert (Internal)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tenant-registered",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "New Tenant Registered",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "tenant-registered"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format a clean internal summary of the new tenant\nconst body = $input.item.json.body;\nreturn [{\n  json: {\n    ...body,\n    slackMessage: `:rocket: *New tenant signed up!*\\n` +\n      `*Business:* ${body.businessName}\\n` +\n      `*Owner:* ${body.ownerName} (${body.ownerEmail})\\n` +\n      `*Plan:* ${body.plan}\\n` +\n      `*Tenant ID:* ${body.tenantId}\\n` +\n      `<${process.env.NEXT_PUBLIC_ADMIN_URL}/tenants/${body.tenantId}|View in Admin>`,\n    adminEmailBody: `New tenant: ${body.businessName}\\nOwner: ${body.ownerName} <${body.ownerEmail}>\\nPlan: ${body.plan}`\n  }\n}];"
+      },
+      "id": "format-alert",
+      "name": "Format Alert Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/slack/alert",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "channel",
+              "value": "#new-signups"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.slackMessage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "slack-new-signup",
+      "name": "Post to #new-signups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": [
+          {
+            "name": "to",
+            "value": "team@meatlocker.app"
+          },
+          {
+            "name": "template",
+            "value": "internal-new-tenant"
+          },
+          {
+            "name": "data",
+            "value": "={{ JSON.stringify({ businessName: $json.businessName, ownerName: $json.ownerName, ownerEmail: $json.ownerEmail, plan: $json.plan, tenantId: $json.tenantId, adminUrl: $env.NEXT_PUBLIC_ADMIN_URL + '/tenants/' + $json.tenantId }) }}"
+          }
+        ],
+        "options": {}
+      },
+      "id": "team-email",
+      "name": "Email Team Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 400]
+    }
+  ],
+  "connections": {
+    "New Tenant Registered": {
+      "main": [
+        [
+          {
+            "node": "Format Alert Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert Data": {
+      "main": [
+        [
+          {
+            "node": "Post to #new-signups",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Team Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "illuminate-saas"
+  },
+  "tags": ["internal", "slack", "email", "tenant"]
+}

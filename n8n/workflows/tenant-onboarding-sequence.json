@@ -1,0 +1,300 @@
+{
+  "name": "Tenant Onboarding Sequence",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tenant-registered",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "New Tenant Registered",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "tenant-registered"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.body.ownerEmail }}"
+            },
+            {
+              "name": "template",
+              "value": "welcome"
+            },
+            {
+              "name": "data",
+              "value": "={{ JSON.stringify({ ownerName: $json.body.ownerName, businessName: $json.body.businessName, dashboardUrl: $env.NEXT_PUBLIC_DASHBOARD_URL, plan: $json.body.plan }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "welcome-email",
+      "name": "Send Welcome Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "wait": 86400
+      },
+      "id": "wait-day-1",
+      "name": "Wait 1 Day",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/tenants/onboarding-status",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "tenantId",
+              "value": "={{ $('New Tenant Registered').item.json.body.tenantId }}"
+            }
+          ]
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "check-onboarding-d1",
+      "name": "Check Onboarding Progress",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {},
+          "conditions": [
+            {
+              "id": "not-complete",
+              "leftValue": "={{ $json.onboardingStep }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ]
+        }
+      },
+      "id": "is-incomplete-d1",
+      "name": "Onboarding Incomplete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('New Tenant Registered').item.json.body.ownerEmail }}"
+            },
+            {
+              "name": "template",
+              "value": "onboarding-day1-tip"
+            },
+            {
+              "name": "data",
+              "value": "={{ JSON.stringify({ ownerName: $('New Tenant Registered').item.json.body.ownerName, businessName: $('New Tenant Registered').item.json.body.businessName, nextStep: $json.nextStepLabel, dashboardUrl: $env.NEXT_PUBLIC_DASHBOARD_URL }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "day1-tip",
+      "name": "Day 1 Setup Tip",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "wait": 518400
+      },
+      "id": "wait-day-7",
+      "name": "Wait 6 More Days",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1560, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.PLATFORM_INTERNAL_URL }}/api/n8n/email/send",
+        "method": "POST",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('New Tenant Registered').item.json.body.ownerEmail }}"
+            },
+            {
+              "name": "template",
+              "value": "onboarding-week1-checkin"
+            },
+            {
+              "name": "data",
+              "value": "={{ JSON.stringify({ ownerName: $('New Tenant Registered').item.json.body.ownerName, businessName: $('New Tenant Registered').item.json.body.businessName, dashboardUrl: $env.NEXT_PUBLIC_DASHBOARD_URL, helpUrl: $env.NEXT_PUBLIC_APP_URL + '/docs' }) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "week1-checkin",
+      "name": "Week 1 Check-in Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 200]
+    }
+  ],
+  "connections": {
+    "New Tenant Registered": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Welcome Email": {
+      "main": [
+        [
+          {
+            "node": "Wait 1 Day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1 Day": {
+      "main": [
+        [
+          {
+            "node": "Check Onboarding Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Onboarding Progress": {
+      "main": [
+        [
+          {
+            "node": "Onboarding Incomplete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Onboarding Incomplete?": {
+      "main": [
+        [
+          {
+            "node": "Day 1 Setup Tip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Day 1 Setup Tip": {
+      "main": [
+        [
+          {
+            "node": "Wait 6 More Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 6 More Days": {
+      "main": [
+        [
+          {
+            "node": "Week 1 Check-in Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "instanceId": "illuminate-saas"
+  },
+  "tags": ["onboarding", "email", "tenant"]
+}
