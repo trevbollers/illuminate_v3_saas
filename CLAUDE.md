@@ -2,22 +2,22 @@
 
 ## What This Is
 
-A multi-tenant SaaS platform for meat processing businesses ("Meat Locker"). Built as a
-Turborepo monorepo with Next.js 14 (App Router), TypeScript, MongoDB Atlas (database-per-tenant
-isolation), NextAuth.js v5, Stripe billing, and Anthropic Claude AI features.
+A multi-tenant SaaS starter platform built as a Turborepo monorepo with Next.js 14 (App Router),
+TypeScript, MongoDB Atlas (database-per-tenant isolation), NextAuth.js v5, Stripe billing, and
+Anthropic Claude AI features.
 
-The platform domain is `meatlocker.app`. Each tenant gets a subdomain (`acme.meatlocker.app`)
-or can connect a custom domain.
+The base platform domain is `illuminate.app`. Each tenant gets a subdomain (`acme.illuminate.app`)
+or can connect a custom domain. The domain is fully configurable via `NEXT_PUBLIC_PLATFORM_DOMAIN`.
 
 ## Architecture Overview
 
 ```
 illuminate_v3_saas/
 ├── apps/
-│   ├── web/           # Marketing site + signup (port 3000) — meatlocker.app
-│   ├── admin/         # Super admin portal (port 3001) — admin.meatlocker.app
-│   ├── dashboard/     # Tenant dashboard (port 3002) — <slug>.meatlocker.app
-│   └── storefront/    # B2C storefront (port 3003) — <slug>.meatlocker.app/store
+│   ├── web/           # Marketing site + signup (port 3000) — illuminate.app
+│   ├── admin/         # Super admin portal (port 3001) — admin.illuminate.app
+│   ├── dashboard/     # Tenant dashboard (port 3002) — <slug>.illuminate.app
+│   └── storefront/    # B2C storefront (port 3003) — <slug>.illuminate.app/store
 │
 ├── packages/
 │   ├── auth/          # NextAuth.js config, middleware, JWT types
@@ -44,13 +44,13 @@ illuminate_v3_saas/
 ## Three Access Layers
 
 ### Layer 1: SaaS Admin (Platform Owner)
-- **App**: `apps/admin` at `admin.meatlocker.app`
+- **App**: `apps/admin` at `admin.illuminate.app`
 - **Access**: Users with `platformRole === "saas_admin"` in the platform DB
 - **Can do**: Manage all tenants, plans & pricing, feature flags, revenue analytics, support
 - **Auth type**: `PlatformRole` from `packages/auth/src/types.ts`
 
 ### Layer 2: Tenant Admin (Meat Business Owner)
-- **App**: `apps/dashboard` at `<slug>.meatlocker.app`
+- **App**: `apps/dashboard` at `<slug>.illuminate.app`
 - **Access**: Users with `role: "owner"` or `role: "admin"` in their tenant membership
 - **Can do**: Manage org, locations, team, billing, storefront config, all operations
 - **Auth type**: `TenantRole` from `packages/auth/src/types.ts`

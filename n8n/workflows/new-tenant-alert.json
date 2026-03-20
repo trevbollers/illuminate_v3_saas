@@ -80,7 +80,7 @@
         "bodyParameters": [
           {
             "name": "to",
-            "value": "team@meatlocker.app"
+            "value": "team@illuminate.app"
           },
           {
             "name": "template",

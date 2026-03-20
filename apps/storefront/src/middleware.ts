@@ -13,7 +13,7 @@ import {
  * configuration to load.
  *
  * Resolution methods:
- * 1. Subdomain: acme.meatlocker.app → tenant slug "acme"
+ * 1. Subdomain: acme.illuminate.app → tenant slug "acme"
  * 2. Custom domain: shop.acmemeat.com → DB lookup by customDomain field
  * 3. x-tenant-slug header (development only)
  *

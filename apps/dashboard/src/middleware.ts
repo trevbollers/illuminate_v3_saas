@@ -56,7 +56,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // --- 3. Subdomain tenant matching ---
-  // If the request came via a tenant subdomain (e.g. acme.meatlocker.app),
+  // If the request came via a tenant subdomain (e.g. acme.illuminate.app),
   // verify it matches the user's active tenant. This prevents a user
   // logged into tenant A from accessing tenant B's subdomain.
   const resolvedTenant = resolveTenantFromRequest(request);
