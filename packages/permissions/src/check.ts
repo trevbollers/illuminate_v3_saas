@@ -65,3 +65,42 @@ export function hasAllPermissions(
   const effective = resolvePermissions(userRole, userPermissions);
   return permissions.every((p) => effective.has(p));
 }
+
+// ─── Platform permission checks ──────────────────────────────────────────────
+
+/**
+ * Checks whether a platform admin user has a specific platform permission.
+ * saas_super_admin always returns true (bypasses all checks).
+ */
+export function hasPlatformPermission(
+  platformRole: string,
+  platformPermissions: string[],
+  permission: string,
+): boolean {
+  if (platformRole === "saas_super_admin") return true;
+  return platformPermissions.includes(permission);
+}
+
+/**
+ * Checks whether a platform admin user has **at least one** of the given permissions.
+ */
+export function hasAnyPlatformPermission(
+  platformRole: string,
+  platformPermissions: string[],
+  permissions: string[],
+): boolean {
+  if (platformRole === "saas_super_admin") return true;
+  return permissions.some((p) => platformPermissions.includes(p));
+}
+
+/**
+ * Checks whether a platform admin user has **all** of the given permissions.
+ */
+export function hasAllPlatformPermissions(
+  platformRole: string,
+  platformPermissions: string[],
+  permissions: string[],
+): boolean {
+  if (platformRole === "saas_super_admin") return true;
+  return permissions.every((p) => platformPermissions.includes(p));
+}

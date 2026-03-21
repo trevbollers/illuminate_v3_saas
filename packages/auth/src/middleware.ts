@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { type Connection } from "mongoose";
 import { auth } from "./config";
-import type { TenantRole } from "./types";
+import type { TenantRole, PlatformRole } from "./types";
 
 export interface TenantContext {
   userId: string;
@@ -16,7 +16,7 @@ export interface TenantContext {
 interface WithTenantAuthOptions {
   /**
    * Minimum role required to access the route.
-   * Role hierarchy: owner > admin > member > viewer
+   * Role hierarchy: owner > admin > manager > staff > viewer
    */
   requiredRole?: TenantRole;
 
@@ -28,9 +28,10 @@ interface WithTenantAuthOptions {
 
 const ROLE_HIERARCHY: Record<TenantRole, number> = {
   viewer: 0,
-  member: 1,
-  admin: 2,
-  owner: 3,
+  staff: 1,
+  manager: 2,
+  admin: 3,
+  owner: 4,
 };
 
 function hasMinimumRole(
@@ -152,6 +153,104 @@ export function withTenantAuth(
       return handler(req, tenantCtx);
     } catch (error) {
       console.error("[auth/middleware] Unexpected error:", error);
+      return NextResponse.json(
+        { error: "Internal Server Error", message: "Authentication failed." },
+        { status: 500 },
+      );
+    }
+  };
+}
+
+// ─── Platform Auth ───────────────────────────────────────────────────────────
+
+export interface PlatformContext {
+  userId: string;
+  platformRole: PlatformRole;
+  platformPermissions: string[];
+}
+
+interface WithPlatformAuthOptions {
+  /** Specific platform permissions required (all must be present). */
+  requiredPermissions?: string[];
+}
+
+/**
+ * Higher-order function that wraps an API route handler with platform (SaaS admin) authentication.
+ *
+ * Validates that:
+ * 1. The user is authenticated
+ * 2. The user has a platform admin role (saas_super_admin, saas_admin, or saas_viewer)
+ * 3. The user has the required platform permissions
+ *
+ * saas_super_admin bypasses all permission checks.
+ *
+ * Usage:
+ * ```ts
+ * import { withPlatformAuth } from "@illuminate/auth";
+ *
+ * export const GET = withPlatformAuth(
+ *   async (req, ctx) => {
+ *     return NextResponse.json({ userId: ctx.userId });
+ *   },
+ *   { requiredPermissions: ["platform.tenants.read"] },
+ * );
+ * ```
+ */
+export function withPlatformAuth(
+  handler: (req: NextRequest, ctx: PlatformContext) => Promise<NextResponse>,
+  options: WithPlatformAuthOptions = {},
+) {
+  return async (req: NextRequest): Promise<NextResponse> => {
+    try {
+      const session = await auth();
+
+      if (!session?.user) {
+        return NextResponse.json(
+          { error: "Unauthorized", message: "Authentication required." },
+          { status: 401 },
+        );
+      }
+
+      const { user } = session;
+
+      // Must have a platform admin role
+      const adminRoles: PlatformRole[] = ["saas_super_admin", "saas_admin", "saas_viewer"];
+      if (!user.platformRole || !adminRoles.includes(user.platformRole)) {
+        return NextResponse.json(
+          { error: "Forbidden", message: "Platform admin access required." },
+          { status: 403 },
+        );
+      }
+
+      const ctx: PlatformContext = {
+        userId: user.id,
+        platformRole: user.platformRole,
+        platformPermissions: user.platformPermissions ?? [],
+      };
+
+      // saas_super_admin bypasses permission checks
+      if (
+        options.requiredPermissions &&
+        options.requiredPermissions.length > 0 &&
+        ctx.platformRole !== "saas_super_admin"
+      ) {
+        const missing = options.requiredPermissions.filter(
+          (p) => !ctx.platformPermissions.includes(p),
+        );
+        if (missing.length > 0) {
+          return NextResponse.json(
+            {
+              error: "Forbidden",
+              message: `Missing platform permissions: ${missing.join(", ")}.`,
+            },
+            { status: 403 },
+          );
+        }
+      }
+
+      return handler(req, ctx);
+    } catch (error) {
+      console.error("[auth/middleware] Platform auth error:", error);
       return NextResponse.json(
         { error: "Internal Server Error", message: "Authentication failed." },
         { status: 500 },

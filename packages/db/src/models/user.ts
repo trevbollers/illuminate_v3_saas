@@ -21,7 +21,8 @@ export interface IUser extends Document {
   name: string;
   image?: string;
   phone?: string;
-  platformRole?: "saas_admin" | null;
+  platformRole?: "saas_super_admin" | "saas_admin" | "saas_viewer" | null;
+  platformPermissions: string[];
   memberships: IMembership[];
   activeTenantId?: Types.ObjectId;
   lastLoginAt?: Date;
@@ -57,9 +58,10 @@ const UserSchema = new Schema<IUser>(
     phone: { type: String },
     platformRole: {
       type: String,
-      enum: ["saas_admin", null],
+      enum: ["saas_super_admin", "saas_admin", "saas_viewer", null],
       default: null,
     },
+    platformPermissions: [{ type: String }],
     memberships: [MembershipSchema],
     activeTenantId: { type: Schema.Types.ObjectId, ref: "Tenant" },
     lastLoginAt: { type: Date },

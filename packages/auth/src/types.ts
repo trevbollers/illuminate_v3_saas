@@ -1,8 +1,8 @@
 import type { DefaultSession, DefaultJWT } from "next-auth";
 
-export type PlatformRole = "saas_admin" | "platform_admin" | "user";
+export type PlatformRole = "saas_super_admin" | "saas_admin" | "saas_viewer" | "user";
 
-export type TenantRole = "owner" | "admin" | "member" | "viewer";
+export type TenantRole = "owner" | "admin" | "manager" | "staff" | "viewer";
 
 export interface TenantMembership {
   tenantId: string;
@@ -21,6 +21,7 @@ declare module "next-auth" {
       role: TenantRole | null;
       platformRole: PlatformRole;
       permissions: string[];
+      platformPermissions: string[];
     } & DefaultSession["user"];
   }
 
@@ -39,5 +40,6 @@ declare module "next-auth/jwt" {
     role: TenantRole | null;
     platformRole: PlatformRole;
     permissions: string[];
+    platformPermissions: string[];
   }
 }

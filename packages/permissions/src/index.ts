@@ -44,6 +44,9 @@ export {
   hasAnyPermission,
   hasAllPermissions,
   getRolePermissions,
+  hasPlatformPermission,
+  hasAnyPlatformPermission,
+  hasAllPlatformPermissions,
 } from "./check";
 
 export {
@@ -51,3 +54,29 @@ export {
   type FeatureFlag,
   type FeatureFlagContext,
 } from "./feature-flags";
+
+// Permission tree
+export {
+  type PermissionNode,
+  type ActionDef,
+  type PermissionTree,
+} from "./tree";
+
+export { TENANT_PERMISSION_TREE } from "./trees/tenant";
+export { PLATFORM_PERMISSION_TREE } from "./trees/platform";
+
+export {
+  flattenTree,
+  flattenTreeToArray,
+  buildImpliesMap,
+  expandImplied,
+  getNodeByKey,
+  getAllActions,
+  hasPermissionInTree,
+} from "./tree-utils";
+
+export {
+  type RoleTemplate,
+  PLATFORM_ROLE_TEMPLATES,
+  TENANT_ROLE_TEMPLATES,
+} from "./role-templates";

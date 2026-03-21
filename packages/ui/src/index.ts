@@ -81,5 +81,9 @@ export {
   TableCell,
   TableCaption,
 } from "./components/table";
+export { Checkbox } from "./components/checkbox";
+export type { CheckboxProps } from "./components/checkbox";
+export { PermissionTreeEditor } from "./components/permission-tree-editor";
+export type { PermissionTreeEditorProps } from "./components/permission-tree-editor";
 export { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/tabs";
 export { Textarea } from "./components/textarea";

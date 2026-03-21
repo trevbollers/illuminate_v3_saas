@@ -15,6 +15,7 @@ import {
   UserCog,
   MapPin,
   Store,
+  ShieldCheck,
   Settings,
   HelpCircle,
   ChevronsUpDown,
@@ -78,6 +79,7 @@ const navGroups = [
     label: "Management",
     items: [
       { title: "Team", href: "/team", icon: UserCog },
+      { title: "Roles", href: "/settings/roles", icon: ShieldCheck },
       { title: "Locations", href: "/locations", icon: MapPin },
       { title: "Storefront", href: "/storefront", icon: Store },
     ],

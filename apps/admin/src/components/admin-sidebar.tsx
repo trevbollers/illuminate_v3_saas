@@ -12,6 +12,7 @@ import {
   Settings,
   LogOut,
   Shield,
+  ShieldCheck,
   Zap,
 } from "lucide-react";
 import { cn } from "@illuminate/ui/src/lib/utils";
@@ -24,6 +25,7 @@ const navItems = [
   { label: "Billing", href: "/billing", icon: CreditCard },
   { label: "Feature Flags", href: "/features", icon: Flag },
   { label: "Plans & Pricing", href: "/plans", icon: Tags },
+  { label: "Roles", href: "/roles", icon: ShieldCheck },
   { label: "Stripe", href: "/stripe", icon: Zap },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

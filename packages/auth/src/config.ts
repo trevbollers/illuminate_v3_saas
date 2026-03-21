@@ -45,6 +45,18 @@ async function findUserByEmail(email: string) {
 }
 
 /**
+ * Look up a user by ID to retrieve platform permissions.
+ */
+async function findUserById(userId: string) {
+  const client = await getClientPromise();
+  const db = client.db();
+  return db.collection("users").findOne(
+    { _id: new ObjectId(userId) },
+    { projection: { platformPermissions: 1 } },
+  );
+}
+
+/**
  * Look up active tenant memberships for a user.
  * Joins against the tenants collection to resolve the tenant slug,
  * which is needed to connect to the tenant's isolated database.
@@ -193,6 +205,10 @@ export const authConfig: NextAuthConfig = {
         token.userId = user.id!;
         token.platformRole = (user.platformRole as PlatformRole) ?? "user";
 
+        // Load platform permissions for admin users
+        const fullUser = await findUserById(user.id!);
+        token.platformPermissions = fullUser?.platformPermissions ?? [];
+
         const memberships = await findMemberships(user.id!);
         const activeTenant = resolveActiveTenant(memberships);
 
@@ -227,6 +243,7 @@ export const authConfig: NextAuthConfig = {
       session.user.role = token.role;
       session.user.platformRole = token.platformRole;
       session.user.permissions = token.permissions;
+      session.user.platformPermissions = token.platformPermissions ?? [];
 
       return session;
     },

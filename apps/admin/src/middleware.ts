@@ -3,11 +3,11 @@ import type { NextRequest } from "next/server";
 import { auth } from "@illuminate/auth/edge";
 
 /**
- * Admin portal middleware — restricts access to saas_admin users only.
+ * Admin portal middleware — restricts access to platform admin users.
  *
  * Security checks:
  * 1. User is authenticated via NextAuth JWT (not a spoofable cookie)
- * 2. User has platformRole === "saas_admin" in their verified JWT claims
+ * 2. User has a platform admin role (saas_super_admin, saas_admin, or saas_viewer)
  *
  * On failure:
  * - Unauthenticated → redirect to /login
@@ -33,8 +33,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // --- 2. Verify saas_admin role from JWT claims ---
-  if (session.user.platformRole !== "saas_admin") {
+  // --- 2. Verify platform admin role from JWT claims ---
+  const adminRoles = ["saas_super_admin", "saas_admin", "saas_viewer"];
+  if (!session.user.platformRole || !adminRoles.includes(session.user.platformRole)) {
     const isApiRequest =
       request.headers.get("accept")?.includes("application/json");
 
